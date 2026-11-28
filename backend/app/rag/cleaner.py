@@ -4,9 +4,33 @@ import math
 from collections import Counter
 
 
+def repair_text_encoding(text):
+    """Repair common UTF-8 mojibake and apostrophes lost by PDF extraction."""
+
+    replacements = {
+        "\u00e2\u0080\u0099": "\u2019",
+        "\u00e2\u20ac\u2122": "\u2019",
+        "\u00e2\u0080\u0098": "\u2018",
+        "\u00e2\u20ac\u02dc": "\u2018",
+        "\u00e2\u0080\u009c": "\u201c",
+        "\u00e2\u20ac\u0153": "\u201c",
+        "\u00e2\u0080\u009d": "\u201d",
+        "\u00e2\u20ac\u009d": "\u201d",
+        "\u00e2\u20ac\u201c": "\u2013",
+        "\u00e2\u20ac\u201d": "\u2014",
+    }
+
+    for corrupted, corrected in replacements.items():
+        text = text.replace(corrupted, corrected)
+
+    # Some PDF fonts expose apostrophes as the replacement character.
+    return re.sub(r"(?<=[A-Za-z])\uFFFD(?=[A-Za-z])", "'", text)
+
+
 def normalize_text(text):
     """Normalize extracted PDF text without deleting meaningful content."""
 
+    text = repair_text_encoding(text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
 
     # Remove invisible control characters

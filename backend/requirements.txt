@@ -8,3 +8,4 @@ langchain-text-splitters
 sentence-transformers 
 chromadb
 python-multipart
+httpx

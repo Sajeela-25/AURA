@@ -3,7 +3,10 @@ import re
 
 sys.path.insert(0, "backend")
 
-from app.rag.rag_service import retrieve_context
+from app.rag.rag_service import (
+    ingest_pdf,
+    retrieve_context
+)
 
 stop = {
     "what", "which", "where", "when", "who", "why", "how",
