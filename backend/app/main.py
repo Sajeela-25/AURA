@@ -1,10 +1,13 @@
 
+import httpx
+from fastapi import Response
 import hashlib
 import re
 import time
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
+
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.openapi.utils import get_openapi
@@ -36,6 +39,11 @@ class AskRequest(BaseModel):
         le=20
     )
 
+class SpeakRequest(BaseModel):
+    text: str = Field(
+        min_length=1,
+        max_length=3000
+    )
 
 def calculate_file_hash(file_path):
     """
@@ -171,7 +179,7 @@ async def upload_documents(
                 "filename": original_filename,
                 "status": "ready",
                 "file_hash": file_hash,
-                "processing_time_seconds": round(elapsed, 2)
+                "processing_\time_seconds": round(elapsed, 2)
             })
 
         except Exception as exc:
@@ -286,6 +294,65 @@ def ask_company(
             status_code=500,
             detail="An error occurred while processing the question."
         )
+@app.post(
+    "/companies/{company_id}/speak",
+    responses={
+        200: {
+            "content": {
+                "audio/wav": {
+                    "schema": {
+                        "type": "string",
+                        "format": "binary"
+                    }
+                }
+            }
+        }
+    }
+)
+async def speak_company(company_id: str, request: SpeakRequest):
+    company_id = company_id.strip()
+    text = request.text.strip()
+
+    if not company_id:
+        raise HTTPException(
+            status_code=400,
+            detail="company_id is required"
+        )
+
+    if not text:
+        raise HTTPException(
+            status_code=400,
+            detail="Text cannot be empty"
+        )
+
+    try:
+        async with httpx.AsyncClient(timeout=600.0) as client:
+            voice_response = await client.post(
+                "http://127.0.0.1:8001/synthesize",
+                json={
+                    "company_id": company_id,
+                    "text": text
+                }
+            )
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Could not connect to the OpenVoice service: {exc}"
+        )
+
+    if voice_response.status_code != 200:
+        raise HTTPException(
+            status_code=voice_response.status_code,
+            detail=voice_response.text
+        )
+
+    return Response(
+        content=voice_response.content,
+        media_type="audio/wav",
+        headers={
+            "Content-Disposition": 'inline; filename="aura_answer.wav"'
+        }
+    )
 
 def custom_openapi():
     if app.openapi_schema:
