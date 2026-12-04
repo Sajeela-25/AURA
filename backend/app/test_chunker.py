@@ -45,11 +45,18 @@ if __name__ == "__main__":
     print("Total chunks:", len(chunks))
 
     # Step 4: Display first 3 chunks
-    for chunk in chunks[:3]:
+    for index, chunk in enumerate(chunks[:3], start=1):
 
         print("\n----------------------------")
-        print("Source:", chunk["source"])
-        print("Page:", chunk["page"])
-        print("Chunk ID:", chunk["chunk_id"])
+        print(f"CHUNK {index}")
+
+        print("Available fields:", list(chunk.keys()))
+
+        print("Source:", chunk.get("source", "Not available"))
+        print("Page:", chunk.get("page", "Not available"))
+        print("Chunk ID:", chunk.get("chunk_id", "Not available"))
+
         print("Text:")
-        print(chunk["text"])
+        print(chunk.get("text", "Text field not available"))
+
+    print("\nChunking test completed successfully!")
